@@ -1,0 +1,390 @@
+@baseUrl = http://localhost:3000
+@origin = http://localhost:5173
+@email = restclient-demo@example.com
+@password = password1234
+
+### ------------------------------------------------------------------
+### Health
+### ------------------------------------------------------------------
+
+### Check the server and database
+GET {{baseUrl}}/health
+
+### ------------------------------------------------------------------
+### Auth (Better Auth): sign-up, session, sign-in, sign-out
+### ------------------------------------------------------------------
+
+### Sign up (email + password; name is derived by the server)
+# @name signUp
+POST {{baseUrl}}/api/auth/sign-up/email
+Content-Type: application/json
+Origin: {{origin}}
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Current session (should return session and user)
+GET {{baseUrl}}/api/auth/get-session
+
+### Sign out
+POST {{baseUrl}}/api/auth/sign-out
+Content-Type: application/json
+Origin: {{origin}}
+
+{}
+
+### Session after sign-out (should return null)
+GET {{baseUrl}}/api/auth/get-session
+
+### Sign in with wrong password (401)
+POST {{baseUrl}}/api/auth/sign-in/email
+Content-Type: application/json
+Origin: {{origin}}
+
+{
+  "email": "{{email}}",
+  "password": "wrong-password"
+}
+
+### Sign in with correct password
+POST {{baseUrl}}/api/auth/sign-in/email
+Content-Type: application/json
+Origin: {{origin}}
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Sign up with invalid email (400)
+POST {{baseUrl}}/api/auth/sign-up/email
+Content-Type: application/json
+Origin: {{origin}}
+
+{
+  "email": "not-an-email",
+  "password": "{{password}}"
+}
+
+### Sign up with too short password (400)
+POST {{baseUrl}}/api/auth/sign-up/email
+Content-Type: application/json
+Origin: {{origin}}
+
+{
+  "email": "short-password@example.com",
+  "password": "123"
+}
+
+### Sign up again with the same email (422)
+POST {{baseUrl}}/api/auth/sign-up/email
+Content-Type: application/json
+Origin: {{origin}}
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### ------------------------------------------------------------------
+### User map
+### ------------------------------------------------------------------
+
+### Get the map before creation (404 if not created yet)
+GET {{baseUrl}}/api/maps/me
+
+### Create a map (default "My World Map")
+# @name createMap
+POST {{baseUrl}}/api/maps
+Content-Type: application/json
+
+{}
+
+### Create a map with a name (for a new map; otherwise 409)
+POST {{baseUrl}}/api/maps
+Content-Type: application/json
+
+{
+  "name": "My Europe Trips"
+}
+
+### Create the map again (409)
+POST {{baseUrl}}/api/maps
+
+### Get your map (200)
+GET {{baseUrl}}/api/maps/me
+
+### Rename the map (200)
+PATCH {{baseUrl}}/api/maps/me
+Content-Type: application/json
+
+{
+  "name": "My Updated Map"
+}
+
+### Rename with an empty name (400)
+PATCH {{baseUrl}}/api/maps/me
+Content-Type: application/json
+
+{
+  "name": "   "
+}
+
+### ------------------------------------------------------------------
+### Map objects
+### ------------------------------------------------------------------
+
+### Create a Point
+# @name createPoint
+POST {{baseUrl}}/api/maps/me/objects
+Content-Type: application/json
+
+{
+  "geometry": {
+    "type": "Point",
+    "coordinates": [13.405, 52.52]
+  },
+  "properties": {
+    "color": "#e74c3c",
+    "width": 4,
+    "opacity": 1
+  }
+}
+
+### Create a LineString
+# @name createLine
+POST {{baseUrl}}/api/maps/me/objects
+Content-Type: application/json
+
+{
+  "geometry": {
+    "type": "LineString",
+    "coordinates": [
+      [13.405, 52.52],
+      [12.373, 51.339],
+      [11.582, 48.135]
+    ]
+  },
+  "properties": {
+    "color": "#3498db",
+    "width": 4,
+    "opacity": 1
+  }
+}
+
+### Create a Polygon
+# @name createPolygon
+POST {{baseUrl}}/api/maps/me/objects
+Content-Type: application/json
+
+{
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [13.0, 52.0],
+        [14.0, 52.0],
+        [14.0, 53.0],
+        [13.0, 53.0],
+        [13.0, 52.0]
+      ]
+    ]
+  },
+  "properties": {
+    "color": "#2ecc71",
+    "fillOpacity": 0.4
+  }
+}
+
+### Create a MultiPoint without properties (properties = {})
+POST {{baseUrl}}/api/maps/me/objects
+Content-Type: application/json
+
+{
+  "geometry": {
+    "type": "MultiPoint",
+    "coordinates": [[13.405, 52.52], [2.3522, 48.8566]]
+  }
+}
+
+### Get the list of all map objects (array of Features)
+GET {{baseUrl}}/api/maps/me/objects
+
+### Get the created Point by ID
+GET {{baseUrl}}/api/maps/me/objects/{{createPoint.response.body.$.id}}
+
+### Update the Point geometry
+PATCH {{baseUrl}}/api/maps/me/objects/{{createPoint.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "geometry": {
+    "type": "Point",
+    "coordinates": [2.3522, 48.8566]
+  }
+}
+
+### Update the LineString properties
+PATCH {{baseUrl}}/api/maps/me/objects/{{createLine.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "properties": {
+    "color": "#ffffff",
+    "opacity": 0.8
+  }
+}
+
+### Update both geometry and properties
+PATCH {{baseUrl}}/api/maps/me/objects/{{createLine.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "geometry": {
+    "type": "LineString",
+    "coordinates": [[1.0, 1.0], [2.0, 2.0]]
+  },
+  "properties": {
+    "color": "#000000"
+  }
+}
+
+### Empty PATCH (400)
+PATCH {{baseUrl}}/api/maps/me/objects/{{createPoint.response.body.$.id}}
+Content-Type: application/json
+
+{}
+
+### Attempt to pass mapId (400)
+PATCH {{baseUrl}}/api/maps/me/objects/{{createPoint.response.body.$.id}}
+Content-Type: application/json
+
+{
+  "mapId": "forged-map-id"
+}
+
+### Delete the Polygon (204)
+DELETE {{baseUrl}}/api/maps/me/objects/{{createPolygon.response.body.$.id}}
+
+### Get the deleted Polygon (404)
+GET {{baseUrl}}/api/maps/me/objects/{{createPolygon.response.body.$.id}}
+
+### ------------------------------------------------------------------
+### GeoJSON and properties validation errors
+### ------------------------------------------------------------------
+
+### Unsupported geometry type (400)
+POST {{baseUrl}}/api/maps/me/objects
+Content-Type: application/json
+
+{
+  "geometry": {
+    "type": "Circle",
+    "coordinates": [13.405, 52.52]
+  }
+}
+
+### Coordinates out of longitude range (400)
+POST {{baseUrl}}/api/maps/me/objects
+Content-Type: application/json
+
+{
+  "geometry": {
+    "type": "Point",
+    "coordinates": [200, 52.52]
+  }
+}
+
+### Coordinates out of latitude range (400)
+POST {{baseUrl}}/api/maps/me/objects
+Content-Type: application/json
+
+{
+  "geometry": {
+    "type": "Point",
+    "coordinates": [13.405, 95]
+  }
+}
+
+### LineString with a single point (400)
+POST {{baseUrl}}/api/maps/me/objects
+Content-Type: application/json
+
+{
+  "geometry": {
+    "type": "LineString",
+    "coordinates": [[13.405, 52.52]]
+  }
+}
+
+### Unclosed Polygon (400)
+POST {{baseUrl}}/api/maps/me/objects
+Content-Type: application/json
+
+{
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [13.0, 52.0],
+        [14.0, 52.0],
+        [14.0, 53.0],
+        [13.0, 53.0]
+      ]
+    ]
+  }
+}
+
+### Extra field in geometry (400)
+POST {{baseUrl}}/api/maps/me/objects
+Content-Type: application/json
+
+{
+  "geometry": {
+    "type": "Point",
+    "coordinates": [13.405, 52.52],
+    "bbox": [13.405, 52.52, 13.405, 52.52]
+  }
+}
+
+### properties = null (400)
+POST {{baseUrl}}/api/maps/me/objects
+Content-Type: application/json
+
+{
+  "geometry": {
+    "type": "Point",
+    "coordinates": [13.405, 52.52]
+  },
+  "properties": null
+}
+
+### properties is an array (400)
+POST {{baseUrl}}/api/maps/me/objects
+Content-Type: application/json
+
+{
+  "geometry": {
+    "type": "Point",
+    "coordinates": [13.405, 52.52]
+  },
+  "properties": [1, 2, 3]
+}
+
+### Extra mapId/userId fields on creation (400)
+POST {{baseUrl}}/api/maps/me/objects
+Content-Type: application/json
+
+{
+  "geometry": {
+    "type": "Point",
+    "coordinates": [13.405, 52.52]
+  },
+  "mapId": "forged-map-id",
+  "userId": "forged-user-id"
+}
+
+### Invalid object UUID (400)
+GET {{baseUrl}}/api/maps/me/objects/not-a-uuid
